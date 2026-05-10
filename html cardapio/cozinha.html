@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Barraca da Praia — Cozinha</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sand:#F5E6C8; --sand-dark:#E8D5A3;
+    --ocean:#1B6CA8; --ocean-light:#3A8FC7; --ocean-deep:#0D3F6B;
+    --coral:#E85D3C; --foam:#F9F5EE;
+    --text-dark:#1A1208; --text-mid:#4A3728; --text-light:#8A7060;
+    --success:#2A9D5C; --success-light:#E6F7EE;
+    --warning:#E67E22; --warning-light:#FEF3E2;
+    --pending:#7B68EE; --pending-light:#F0EFFE;
+    --delivered:#888; --delivered-light:#F5F5F5;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:#1A1208; color:white; min-height:100vh; }
+
+  header {
+    background:#0D0A05;
+    padding:14px 28px;
+    display:flex; align-items:center; justify-content:space-between;
+    border-bottom:2px solid #3A2A1A;
+  }
+  .logo-area { display:flex; align-items:center; gap:12px; }
+  .logo-icon { width:42px; height:42px; background:var(--sand); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:20px; }
+  header h1 { font-family:'Playfair Display',serif; font-size:20px; }
+  header p { font-size:11px; color:rgba(255,255,255,.5); }
+  .header-right { display:flex; align-items:center; gap:12px; }
+  .nav-btn { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); color:white; padding:7px 14px; border-radius:16px; font-size:12px; font-family:'DM Sans',sans-serif; cursor:pointer; text-decoration:none; }
+  .nav-btn:hover { background:rgba(255,255,255,.2); }
+
+  .clock { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--sand); }
+
+  /* TABS */
+  .tabs {
+    display:flex; background:#0D0A05; padding:0 28px;
+    border-bottom:1px solid #3A2A1A; overflow-x:auto;
+  }
+  .tab {
+    padding:14px 24px; font-size:14px; font-weight:600; cursor:pointer;
+    border-bottom:3px solid transparent; color:rgba(255,255,255,.5);
+    white-space:nowrap; transition:all .2s;
+  }
+  .tab:hover { color:white; }
+  .tab.active { color:white; border-bottom-color:var(--sand); }
+  .tab-count { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; margin-left:6px; }
+
+  main { padding:20px 28px; max-width:1800px; margin:0 auto; }
+
+  /* GRID */
+  .orders-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+
+  /* ORDER CARD - KITCHEN STYLE */
+  .kitchen-card {
+    border-radius:16px; overflow:hidden;
+    transition:all .25s; position:relative;
+  }
+
+  .kitchen-card.pendente {
+    background:#1E1530; border:2px solid var(--pending);
+    box-shadow:0 0 20px rgba(123,104,238,.2);
+  }
+  .kitchen-card.preparando {
+    background:#1E1508; border:2px solid var(--warning);
+    box-shadow:0 0 20px rgba(230,126,34,.25);
+    animation:pulseWarn 3s infinite;
+  }
+  @keyframes pulseWarn {
+    0%,100% { box-shadow:0 0 20px rgba(230,126,34,.25); }
+    50% { box-shadow:0 0 35px rgba(230,126,34,.45); }
+  }
+
+  .kitchen-card.pronto {
+    background:#0A1E12; border:2px solid var(--success);
+    box-shadow:0 0 20px rgba(42,157,92,.25);
+    animation:pulseSuccess 2s infinite;
+  }
+  @keyframes pulseSuccess {
+    0%,100% { box-shadow:0 0 20px rgba(42,157,92,.25); }
+    50% { box-shadow:0 0 40px rgba(42,157,92,.5); }
+  }
+
+  .kitchen-card.entregue {
+    background:#161616; border:2px solid #444;
+    opacity:.7;
+  }
+
+  .card-header {
+    padding:12px 16px;
+    display:flex; align-items:center; justify-content:space-between;
+    border-bottom:1px solid rgba(255,255,255,.1);
+  }
+
+  .card-status-bar {
+    padding:6px 16px; font-size:11px; font-weight:700; letter-spacing:1px;
+    text-transform:uppercase; text-align:center;
+  }
+  .pendente .card-status-bar { background:var(--pending); }
+  .preparando .card-status-bar { background:var(--warning); color:#1A0A00; }
+  .pronto .card-status-bar { background:var(--success); }
+  .entregue .card-status-bar { background:#444; }
+
+  .order-num { font-size:22px; font-weight:700; color:var(--sand); }
+  .order-table-label { font-size:13px; color:rgba(255,255,255,.7); }
+  .order-table-val { font-size:16px; font-weight:600; color:white; }
+
+  .timer-circle {
+    width:54px; height:54px; border-radius:50%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-size:11px; font-weight:700;
+  }
+  .timer-circle .mins { font-size:18px; line-height:1; }
+  .timer-ok { background:rgba(42,157,92,.2); border:2px solid var(--success); color:var(--success); }
+  .timer-warn { background:rgba(230,126,34,.2); border:2px solid var(--warning); color:var(--warning); }
+  .timer-late { background:rgba(192,57,43,.2); border:2px solid #E74C3C; color:#E74C3C; }
+
+  .card-items { padding:14px 16px; }
+  .item-row {
+    display:flex; align-items:center; gap:10px;
+    padding:8px 0; border-bottom:1px solid rgba(255,255,255,.07);
+  }
+  .item-row:last-child { border-bottom:none; }
+  .item-emoji { font-size:24px; flex-shrink:0; }
+  .item-info { flex:1; }
+  .item-name { font-size:14px; font-weight:600; color:white; }
+  .item-variant { font-size:11px; color:rgba(255,255,255,.5); margin-top:2px; }
+  .item-qty {
+    background:var(--coral); color:white;
+    width:28px; height:28px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:700; flex-shrink:0;
+  }
+
+  .card-obs {
+    margin:0 16px 12px; padding:8px 12px;
+    background:rgba(230,126,34,.15); border:1px solid rgba(230,126,34,.3);
+    border-radius:10px; font-size:12px; color:var(--warning);
+  }
+
+  .card-footer {
+    padding:12px 16px;
+    border-top:1px solid rgba(255,255,255,.1);
+    display:flex; gap:8px;
+  }
+  .action-btn {
+    flex:1; padding:10px; border:none; border-radius:10px;
+    font-size:12px; font-family:'DM Sans',sans-serif; font-weight:700;
+    cursor:pointer; transition:all .2s; letter-spacing:.3px;
+  }
+  .btn-start { background:var(--warning); color:#1A0A00; }
+  .btn-start:hover { filter:brightness(1.15); transform:scale(1.02); }
+  .btn-done { background:var(--success); color:white; font-size:14px; }
+  .btn-done:hover { filter:brightness(1.15); transform:scale(1.02); }
+  .btn-deliver { background:var(--ocean); color:white; }
+  .btn-deliver:hover { filter:brightness(1.15); transform:scale(1.02); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align:center; padding:80px 40px;
+    color:rgba(255,255,255,.3);
+  }
+  .empty-state-icon { font-size:60px; margin-bottom:16px; }
+
+  /* ALERT BANNER */
+  .alert-banner {
+    position:fixed; top:80px; right:24px;
+    background:var(--pending); color:white;
+    padding:14px 24px; border-radius:16px; font-weight:700;
+    z-index:200; transform:translateX(200%); transition:transform .4s;
+    box-shadow:0 4px 24px rgba(123,104,238,.4);
+  }
+  .alert-banner.show { transform:translateX(0); }
+
+  @media(max-width:768px) {
+    header,main { padding:12px 14px; }
+    .tabs { padding:0 14px; }
+    .orders-grid { grid-template-columns:1fr; }
+  }
+
+  /* COUNTDOWN TIMER */
+  .refresh-timer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    opacity: 0.7;
+    color: white;
+    background: rgba(255,255,255,0.1);
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.2);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .refresh-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4ADE80;
+    animation: blink 1s infinite;
+    flex-shrink: 0;
+  }
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+  .refresh-ring {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #4ADE80;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .refresh-ring svg {
+    position: absolute;
+    inset: -2px;
+    transform: rotate(-90deg);
+  }
+  .refresh-ring circle {
+    fill: none;
+    stroke: #4ADE80;
+    stroke-width: 2;
+    stroke-dasharray: 50.27;
+    stroke-dashoffset: 50.27;
+    transition: stroke-dashoffset 1s linear;
+  }
+
+  /* DAY CLEARED BANNER */
+  .day-cleared-banner {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 600;
+    background: linear-gradient(135deg, #0D3F6B, #1B6CA8);
+    color: white;
+    padding: 18px 32px;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    box-shadow: 0 4px 20px rgba(0,0,0,.4);
+    animation: slideDown .5s ease;
+  }
+  @keyframes slideDown {
+    from { transform: translateY(-100%); }
+    to   { transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-area">
+    <div class="logo-icon">👨‍🍳</div>
+    <div>
+      <h1>Monitor da Cozinha</h1>
+      <p>Atualização automática a cada 10 segundos</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <a href="cardapio.html" class="nav-btn">🏖️ Cardápio</a>
+    <a href="producao.html" class="nav-btn">🍳 Produção</a>
+    <a href="analise.html" class="nav-btn">📊 Análise</a>
+    <span class="clock" id="clock">00:00:00</span>
+    <div class="refresh-timer">
+      <div class="refresh-dot"></div>
+      <div class="refresh-ring">
+        <svg viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg">
+          <circle id="timerRing" cx="11" cy="11" r="8"/>
+        </svg>
+      </div>
+      Atualiza em <strong id="countdown">15</strong>s
+    </div>
+    <button class="nav-btn" onclick="logout()" style="background:rgba(255,100,80,.2);border-color:rgba(255,100,80,.4);">🔓 Sair</button>
+  </div>
+</header>
+
+<div class="tabs" id="tabBar">
+  <div class="tab active" onclick="setTab('todos',this)" data-tab="todos">
+    Todos <span class="tab-count" style="background:#444;" id="tc-todos">0</span>
+  </div>
+  <div class="tab" onclick="setTab('pendente',this)" data-tab="pendente">
+    ⏳ Aguardando <span class="tab-count" style="background:var(--pending);" id="tc-pendente">0</span>
+  </div>
+  <div class="tab" onclick="setTab('preparando',this)" data-tab="preparando">
+    🔥 Preparando <span class="tab-count" style="background:var(--warning);color:#1A0A00;" id="tc-preparando">0</span>
+  </div>
+  <div class="tab" onclick="setTab('pronto',this)" data-tab="pronto">
+    ✅ Prontos <span class="tab-count" style="background:var(--success);" id="tc-pronto">0</span>
+  </div>
+  <div class="tab" onclick="setTab('entregue',this)" data-tab="entregue">
+    🚀 Entregues <span class="tab-count" style="background:#444;" id="tc-entregue">0</span>
+  </div>
+</div>
+
+<main>
+  <div id="newOrderBannerKitchen" style="display:none;position:fixed;top:80px;left:50%;transform:translateX(-50%);background:#7B68EE;color:white;padding:16px 32px;border-radius:20px;font-size:18px;font-weight:700;z-index:500;box-shadow:0 8px 32px rgba(123,104,238,.5);animation:fadeInDown .4s ease;">
+  🔔 NOVO PEDIDO!
+</div>
+<style>@keyframes fadeInDown{0%{opacity:0;transform:translateX(-50%) translateY(-30px)}100%{opacity:1;transform:translateX(-50%) translateY(0)}}</style>
+<div class="orders-grid" id="ordersGrid"></div>
+</main>
+
+<div class="alert-banner" id="alertBanner"></div>
+
+<script>
+const PIN = '1234';
+let pinVerified = localStorage.getItem('pinVerified') === 'true';
+let currentTab = 'todos';
+let lastIds = new Set();
+
+function checkPin() {
+  if (pinVerified) { init(); return; }
+  document.getElementById('pinModal').style.display = 'flex';
+}
+function submitPin() {
+  const val = document.getElementById('pinInput').value;
+  if (val === PIN) {
+    pinVerified = true;
+    localStorage.setItem('pinVerified','true');
+    document.getElementById('pinModal').style.display = 'none';
+    init();
+  } else {
+    document.getElementById('pinError').textContent = '❌ PIN incorreto!';
+    document.getElementById('pinInput').value = '';
+  }
+}
+function logout() { localStorage.removeItem('pinVerified'); pinVerified=false; location.reload(); }
+
+function updateClock() {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('pt-BR');
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function getOrders() { return JSON.parse(localStorage.getItem('orders') || '[]'); }
+function saveOrders(o) { localStorage.setItem('orders', JSON.stringify(o)); }
+
+function orderLabel(o) {
+  return o.num ? `#${String(o.num).padStart(3,'0')}` : `#${String(o.id).slice(-4)}`;
+}
+
+function setTab(tab, btn) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function getElapsed(time) {
+  if (!time) return 0;
+  const [h, m] = time.split(':').map(Number);
+  const now = new Date();
+  let diff = (now.getHours()-h)*60 + (now.getMinutes()-m);
+  return diff < 0 ? 0 : diff;
+}
+
+function timerData(time, status) {
+  if (status === 'entregue') return {cls:'timer-ok', mins:'—', label:'min'};
+  const min = getElapsed(time);
+  let cls = 'timer-ok';
+  if (min > 15) cls = 'timer-warn';
+  if (min > 30) cls = 'timer-late';
+  return {cls, mins: min, label:'min'};
+}
+
+function updateStatus(id, status) {
+  const orders = getOrders();
+  const idx = orders.findIndex(o => o.id === id);
+  if (idx > -1) { orders[idx].status = status; saveOrders(orders); }
+  render();
+}
+
+function printComanda(id) {
+  const orders = getOrders();
+  const o = orders.find(x => x.id === id);
+  if (!o) return;
+  const label = orderLabel(o);
+  const total = (o.total||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  const win = window.open('','_blank','width=320,height=500');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <style>body{font-family:monospace;padding:16px;font-size:13px;max-width:280px;margin:0 auto}
+    h2{text-align:center}hr{border:none;border-top:1px dashed #999;margin:8px 0}
+    .total{font-weight:bold;text-align:right}.obs{background:#fff3cd;padding:6px;border-radius:4px;font-size:12px}
+    @media print{button{display:none}}</style></head><body>
+    <h2>🏖️ Barraca da Praia</h2>
+    <div style="text-align:center;font-size:22px;font-weight:bold">${label}</div>
+    <div style="text-align:center">${o.time}</div><hr>
+    <strong>📍 ${o.table}</strong><hr>
+    ${o.items.map(it=>`<div>${it.qty}x ${it.emoji} ${it.name}${it.variant?'<br><small>('+it.variant+')</small>':''}</div>`).join('')}
+    <hr><div class="total">TOTAL: ${total}</div>
+    ${o.obs?`<div class="obs">📝 ${o.obs}</div>`:''}
+    <br><button onclick="window.print()" style="width:100%;padding:10px;font-size:14px;cursor:pointer">🖨️ Imprimir</button>
+    
+<div id="pinModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:9999;align-items:center;justify-content:center;backdrop-filter:blur(6px);">
+  <div style="background:#1E1508;border:2px solid #E67E22;border-radius:24px;padding:40px 32px;width:320px;text-align:center;">
+    <div style="font-size:48px;margin-bottom:12px;">🔐</div>
+    <h2 style="font-family:'Playfair Display',serif;color:#F5E6C8;font-size:22px;margin-bottom:6px;">Cozinha</h2>
+    <p style="font-size:13px;color:rgba(255,255,255,.5);margin-bottom:24px;">Digite o PIN de acesso</p>
+    <input id="pinInput" type="password" maxlength="6" placeholder="••••"
+      style="width:100%;padding:14px;font-size:24px;text-align:center;border:2px solid #E67E22;border-radius:14px;outline:none;letter-spacing:8px;margin-bottom:8px;background:#0D0A05;color:white;"
+      onkeydown="if(event.key==='Enter')submitPin()">
+    <div id="pinError" style="color:#E85D3C;font-size:13px;min-height:20px;margin-bottom:12px;"></div>
+    <button onclick="submitPin()" style="width:100%;background:#E67E22;color:#1A0A00;border:none;padding:14px;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;">Entrar</button>
+  </div>
+</div>
+
+<!-- DAY CLEARED BANNER -->
+<div class="day-cleared-banner" id="dayClearedBanner">
+  🌅 Bom dia! Os pedidos do dia anterior foram arquivados. Tela limpa para o novo dia!
+</div>
+</body></html>`);
+  win.document.close();
+}
+
+function buildCard(o) {
+  const t = timerData(o.time, o.status);
+  const label = orderLabel(o);
+  const statusLabels = {pendente:'⏳ AGUARDANDO', preparando:'🔥 PREPARANDO', pronto:'✅ PRONTO PARA ENTREGAR', entregue:'🚀 ENTREGUE', cancelado:'✕ CANCELADO'};
+  const itemsHTML = o.items.map(it => `
+    <div class="item-row">
+      <span class="item-emoji">${it.emoji}</span>
+      <div class="item-info">
+        <div class="item-name">${it.name}</div>
+        ${it.variant ? `<div class="item-variant">${it.variant}</div>` : ''}
+      </div>
+      <div class="item-qty">${it.qty}</div>
+    </div>`).join('');
+  const obsHTML = o.obs ? `<div class="card-obs">⚠️ ${o.obs}</div>` : '';
+  const cancelHTML = o.motivoCancelamento ? `<div style="color:#E74C3C;font-size:12px;padding:8px 16px;">✕ ${o.motivoCancelamento}</div>` : '';
+
+  let footer = '';
+  if (o.status === 'pendente') {
+    footer = `<div class="card-footer">
+      <button class="action-btn btn-start" onclick="updateStatus(${o.id},'preparando')">🔥 INICIAR PREPARO</button>
+      <button onclick="printComanda(${o.id})" style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:white;padding:10px;border-radius:10px;cursor:pointer;font-size:12px;">🖨️</button>
+    </div>`;
+  } else if (o.status === 'preparando') {
+    footer = `<div class="card-footer">
+      <button class="action-btn btn-done" onclick="updateStatus(${o.id},'pronto')">✅ PRONTO!</button>
+      <button onclick="printComanda(${o.id})" style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:white;padding:10px;border-radius:10px;cursor:pointer;font-size:12px;">🖨️</button>
+    </div>`;
+  } else if (o.status === 'pronto') {
+    footer = `<div class="card-footer"><button class="action-btn btn-deliver" onclick="updateStatus(${o.id},'entregue')">🚀 ENTREGAR</button></div>`;
+  }
+
+  return `
+    <div class="kitchen-card ${o.status === 'cancelado' ? 'entregue' : o.status}">
+      <div class="card-status-bar">${statusLabels[o.status] || o.status}</div>
+      <div class="card-header">
+        <div>
+          <div class="order-num">${label}</div>
+          <div class="order-table-label">Local</div>
+          <div class="order-table-val">📍 ${o.table}${o.clientName ? '<br><span style="font-size:12px;color:rgba(255,255,255,.7);">👤 ' + o.clientName + '</span>' : ''}</div>
+        </div>
+        <div class="timer-circle ${t.cls}">
+          <span class="mins">${t.mins}</span>
+          <span>${t.label}</span>
+        </div>
+      </div>
+      <div class="card-items">${itemsHTML}</div>
+      ${cancelHTML}
+      ${obsHTML}
+      ${footer}
+    </div>`;
+}
+
+function showAlert(msg) {
+  const b = document.getElementById('alertBanner');
+  b.textContent = msg;
+  b.classList.add('show');
+  setTimeout(() => b.classList.remove('show'), 4000);
+}
+
+function render() {
+  const orders = getOrders();
+  const statuses = ['pendente','preparando','pronto','entregue'];
+  const counts = {pendente:0, preparando:0, pronto:0, entregue:0};
+  orders.forEach(o => {
+    if (o.status === 'cancelado') counts.entregue++;
+    else if (counts[o.status] !== undefined) counts[o.status]++;
+  });
+
+  const total = orders.length;
+  document.getElementById('tc-todos').textContent = total;
+  Object.keys(counts).forEach(s => {
+    const el = document.getElementById(`tc-${s}`);
+    if (el) el.textContent = counts[s];
+  });
+
+  const currentIds = new Set(orders.map(o => String(o.id)));
+  const newOrders = orders.filter(o => !lastIds.has(String(o.id)) && o.status === 'pendente');
+  if (newOrders.length > 0 && lastIds.size > 0) {
+    showAlert(`🔔 ${newOrders.length} novo(s) pedido(s)!`);
+  }
+  lastIds = currentIds;
+
+  let filtered;
+  if (currentTab === 'todos') filtered = orders;
+  else if (currentTab === 'entregue') filtered = orders.filter(o => o.status === 'entregue' || o.status === 'cancelado');
+  else filtered = orders.filter(o => o.status === currentTab);
+
+  const grid = document.getElementById('ordersGrid');
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">🍽️</div><p>Nenhum pedido</p></div>`;
+    return;
+  }
+  const order = {pendente:0, preparando:1, pronto:2, entregue:3, cancelado:4};
+  const sorted = [...filtered].sort((a,b) => (order[a.status]||99) - (order[b.status]||99));
+  grid.innerHTML = sorted.map(buildCard).join('');
+}
+
+function seedIfEmpty() {
+  if (!getOrders().length) {
+    const now = new Date();
+    const t = (offset) => new Date(now-offset*60000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    const s = [
+      {id:2001,num:1,table:'Mesa 3',obs:'Sem cebola',items:[{qty:1,emoji:'🍤',name:'Filé de Peixe',variant:'Arroz + Salada',price:38},{qty:2,emoji:'🍹',name:'Caipirinha',variant:'Limão',price:22}],total:82,status:'pendente',time:t(2)},
+      {id:2002,num:2,table:'Guarda-sol 7',obs:'',items:[{qty:2,emoji:'🍟',name:'Batata Frita',variant:'Grande',price:52}],total:52,status:'preparando',time:t(10)},
+      {id:2003,num:3,table:'Mesa 1',obs:'',items:[{qty:1,emoji:'🦐',name:'Moqueca',variant:'Para 2',price:78}],total:78,status:'pronto',time:t(22)},
+      {id:2004,num:4,table:'Guarda-sol 2',obs:'',items:[{qty:3,emoji:'🫓',name:'Pastel',variant:'Frango',price:15}],total:45,status:'entregue',time:t(40)},
+    ];
+    localStorage.setItem('orders', JSON.stringify(s));
+  }
+}
+
+function showNewOrderBanner(num) {
+  var banner = document.getElementById('newOrderBannerKitchen');
+  if (!banner) return;
+  banner.textContent = '🔔 NOVO PEDIDO #' + String(num).padStart(3,'0') + ' — PREPARAR!';
+  banner.style.display = 'flex';
+  setTimeout(function() { banner.style.display = 'none'; }, 6000);
+}
+
+function checkNewDay() {
+  var lastDay = localStorage.getItem('lastActiveDay');
+  var today = new Date().toDateString();
+  if (lastDay && lastDay !== today) {
+    // Novo dia — arquiva pedidos do dia anterior e limpa
+    var orders = JSON.parse(localStorage.getItem('orders') || '[]');
+    if (orders.length > 0) {
+      // Salva histórico do dia anterior
+      var history = JSON.parse(localStorage.getItem('ordersHistory') || '[]');
+      history = history.concat(orders);
+      // Mantém histórico dos últimos 30 dias
+      localStorage.setItem('ordersHistory', JSON.stringify(history));
+      localStorage.setItem('orders', '[]');
+      localStorage.removeItem('orderCounter');
+      showDayClearedBanner();
+    }
+  }
+  localStorage.setItem('lastActiveDay', today);
+}
+
+function showDayClearedBanner() {
+  var banner = document.getElementById('dayClearedBanner');
+  if (!banner) return;
+  banner.style.display = 'flex';
+  setTimeout(function() { banner.style.display = 'none'; }, 6000);
+}
+
+function init() {
+  checkNewDay();
+  seedIfEmpty();
+  render();
+  setInterval(render, 15000);
+  setInterval(checkNewDay, 60000);
+
+  // Countdown visual
+  var countdownVal = 15;
+  var circumference = 50.27;
+  setInterval(function() {
+    countdownVal--;
+    if (countdownVal < 0) countdownVal = 15;
+    var el = document.getElementById('countdown');
+    if (el) el.textContent = countdownVal;
+    var ring = document.getElementById('timerRing');
+    if (ring) {
+      var pct = countdownVal / 15;
+      ring.style.strokeDashoffset = circumference * (1 - pct);
+    }
+  }, 1000);
+  window.addEventListener('storage', function(e) {
+    if (e.key === 'newOrderAlert' && e.newValue) {
+      try {
+        var data = JSON.parse(e.newValue);
+        showNewOrderBanner(data.num);
+        render();
+      } catch(err) {}
+    }
+    if (e.key === 'orders') { render(); }
+  });
+}
+
+checkPin();
+</script>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Pedido — Barraca da Praia</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sand:#F5E6C8; --sand-dark:#E8D5A3;
+    --ocean:#1B6CA8; --ocean-deep:#0D3F6B;
+    --coral:#E85D3C; --foam:#F9F5EE;
+    --text-dark:#1A1208; --text-light:#8A7060;
+    --success:#2A9D5C; --warning:#E67E22;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--foam); min-height:100vh; }
+
+  header {
+    background:linear-gradient(135deg,var(--ocean-deep),var(--ocean));
+    color:white; padding:20px 24px; text-align:center;
+  }
+  header h1 { font-family:'Playfair Display',serif; font-size:24px; margin-bottom:4px; }
+  header p { font-size:13px; opacity:.75; }
+
+  main { padding:24px 16px; max-width:480px; margin:0 auto; }
+
+  .search-card {
+    background:white; border-radius:20px; padding:24px;
+    box-shadow:0 2px 16px rgba(0,0,0,.08); margin-bottom:20px;
+  }
+  .search-title { font-family:'Playfair Display',serif; font-size:18px; margin-bottom:4px; }
+  .search-sub { font-size:13px; color:var(--text-light); margin-bottom:16px; }
+
+  .search-row { display:flex; gap:10px; }
+  .search-input {
+    flex:1; border:1.5px solid var(--sand-dark); border-radius:12px;
+    padding:12px 16px; font-family:'DM Sans',sans-serif; font-size:18px;
+    text-align:center; outline:none; background:var(--foam);
+    letter-spacing:4px; font-weight:600;
+  }
+  .search-input:focus { border-color:var(--ocean); }
+  .search-btn {
+    background:var(--ocean); color:white; border:none; padding:12px 20px;
+    border-radius:12px; font-size:14px; font-weight:600;
+    font-family:'DM Sans',sans-serif; cursor:pointer;
+  }
+  .search-btn:hover { background:var(--ocean-deep); }
+
+  .result-card {
+    background:white; border-radius:20px; overflow:hidden;
+    box-shadow:0 4px 24px rgba(0,0,0,.12);
+  }
+
+  .status-header { padding:20px 24px; text-align:center; }
+  .status-header.pendente { background:#F0EFFE; }
+  .status-header.preparando { background:#FEF3E2; }
+  .status-header.pronto { background:#E6F7EE; }
+  .status-header.entregue { background:#F5F5F5; }
+  .status-header.cancelado { background:#FDEDEC; }
+
+  .status-icon { font-size:52px; margin-bottom:8px; }
+  .status-title { font-family:'Playfair Display',serif; font-size:22px; }
+  .status-sub { font-size:13px; opacity:.7; margin-top:4px; }
+
+  /* STEPPER */
+  .stepper { display:flex; align-items:center; justify-content:center; padding:20px 24px; gap:0; }
+  .step { display:flex; flex-direction:column; align-items:center; flex:1; position:relative; }
+  .step-circle {
+    width:36px; height:36px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px; font-weight:700; border:3px solid #ddd;
+    background:white; color:#ccc; z-index:1; position:relative;
+    transition:all .4s;
+  }
+  .step.done .step-circle { background:var(--success); border-color:var(--success); color:white; }
+  .step.active .step-circle { background:var(--ocean); border-color:var(--ocean); color:white; box-shadow:0 0 0 4px rgba(27,108,168,.2); }
+  .step-label { font-size:10px; color:var(--text-light); margin-top:6px; text-align:center; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+  .step.done .step-label, .step.active .step-label { color:var(--text-dark); }
+  .step-line { flex:1; height:3px; background:#ddd; margin-top:-18px; }
+  .step-line.done { background:var(--success); }
+
+  .order-details { padding:20px 24px; border-top:1px solid var(--sand); }
+  .detail-title { font-weight:600; font-size:14px; margin-bottom:12px; color:var(--text-dark); }
+  .item-row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--sand); font-size:14px; }
+  .item-row:last-child { border-bottom:none; }
+  .item-qty { font-weight:700; color:var(--coral); width:20px; flex-shrink:0; }
+  .item-name { flex:1; }
+  .item-var { font-size:11px; color:var(--text-light); }
+
+  .order-meta { display:flex; justify-content:space-between; align-items:center; padding:16px 24px; background:var(--foam); }
+  .meta-label { font-size:12px; color:var(--text-light); }
+  .meta-val { font-size:14px; font-weight:600; }
+  .order-total { padding:12px 24px; border-top:2px solid var(--ocean); display:flex; justify-content:space-between; align-items:center; }
+  .total-label { font-weight:600; }
+  .total-val { font-size:22px; font-weight:700; color:var(--ocean); }
+
+  .not-found { text-align:center; padding:40px 24px; color:var(--text-light); }
+  .not-found-icon { font-size:48px; margin-bottom:12px; }
+
+  .refresh-hint { text-align:center; font-size:12px; color:var(--text-light); margin-top:16px; }
+
+  @media(max-width:480px) {
+    main { padding:16px 12px; }
+    .stepper { padding:16px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:36px;margin-bottom:8px;">🏖️</div>
+  <h1>Barraca da Praia</h1>
+  <p>Acompanhe seu pedido em tempo real</p>
+</header>
+
+<main>
+  <div class="search-card">
+    <div class="search-title">Consultar pedido</div>
+    <div class="search-sub">Digite o número do seu pedido (ex: 007)</div>
+    <div class="search-row">
+      <input class="search-input" id="searchInput" type="number" min="1" max="999" placeholder="000"
+        onkeydown="if(event.key==='Enter')searchOrder()">
+      <button class="search-btn" onclick="searchOrder()">🔍 Buscar</button>
+    </div>
+  </div>
+
+  <div id="result"></div>
+  <div class="refresh-hint" id="refreshHint" style="display:none;">🔄 Atualização automática a cada 15 segundos</div>
+</main>
+
+<script>
+let searchTimer = null;
+let lastNum = null;
+
+const STATUS_CONFIG = {
+  pendente:   { icon:'⏳', title:'Pedido Recebido!',      sub:'Aguardando início do preparo', step:0, cls:'pendente' },
+  preparando: { icon:'🔥', title:'Em Preparo!',            sub:'Nossa equipe está preparando seu pedido', step:1, cls:'preparando' },
+  pronto:     { icon:'✅', title:'Pronto!',                sub:'Seu pedido está a caminho!', step:2, cls:'pronto' },
+  entregue:   { icon:'🎉', title:'Entregue! Bom apetite!', sub:'Esperamos que aprecie!', step:3, cls:'entregue' },
+  cancelado:  { icon:'❌', title:'Pedido Cancelado',       sub:'Entre em contato com nossa equipe', step:-1, cls:'cancelado' },
+};
+
+function getOrders() { return JSON.parse(localStorage.getItem('orders') || '[]'); }
+
+function orderLabel(o) {
+  return o.num ? String(o.num).padStart(3,'0') : String(o.id).slice(-4);
+}
+
+function searchOrder() {
+  const val = document.getElementById('searchInput').value.trim();
+  if (!val) return;
+  lastNum = parseInt(val);
+  showResult(lastNum);
+  document.getElementById('refreshHint').style.display = 'block';
+  if (searchTimer) clearInterval(searchTimer);
+  searchTimer = setInterval(() => { if(lastNum) showResult(lastNum); }, 15000);
+}
+
+function showResult(num) {
+  const orders = getOrders();
+  const order = orders.find(o => (o.num === num) || (String(o.id).slice(-4) === String(num).padStart(4,'0')));
+  const result = document.getElementById('result');
+
+  if (!order) {
+    result.innerHTML = `<div class="result-card">
+      <div class="not-found">
+        <div class="not-found-icon">🔍</div>
+        <p style="font-weight:600;font-size:16px;margin-bottom:8px">Pedido #${String(num).padStart(3,'0')} não encontrado</p>
+        <p style="font-size:13px">Verifique o número e tente novamente</p>
+      </div></div>`;
+    return;
+  }
+
+  const cfg = STATUS_CONFIG[order.status] || STATUS_CONFIG.pendente;
+  const steps = ['pendente','preparando','pronto','entregue'];
+  const currentStep = cfg.step;
+  const total = (order.total||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  const label = orderLabel(order);
+
+  const stepIcons = ['📋','🔥','✅','🚀'];
+  const stepLabels = ['Recebido','Preparo','Pronto','Entregue'];
+
+  let stepperHTML = '<div class="stepper">';
+  steps.forEach((s, i) => {
+    const isDone = currentStep > i;
+    const isActive = currentStep === i;
+    stepperHTML += `
+      ${i > 0 ? `<div class="step-line ${isDone || isActive ? 'done' : ''}"></div>` : ''}
+      <div class="step ${isDone ? 'done' : isActive ? 'active' : ''}">
+        <div class="step-circle">${isDone ? '✓' : stepIcons[i]}</div>
+        <div class="step-label">${stepLabels[i]}</div>
+      </div>`;
+  });
+  stepperHTML += '</div>';
+
+  const itemsHTML = order.items.map(it => `
+    <div class="item-row">
+      <span class="item-qty">${it.qty}x</span>
+      <span>${it.emoji || ''}</span>
+      <div class="item-name">
+        ${it.name}
+        ${it.variant ? `<div class="item-var">${it.variant}</div>` : ''}
+      </div>
+    </div>`).join('');
+
+  result.innerHTML = `
+    <div class="result-card">
+      <div class="status-header ${cfg.cls}">
+        <div class="status-icon">${cfg.icon}</div>
+        <div class="status-title">${cfg.title}</div>
+        <div class="status-sub">${cfg.sub}</div>
+      </div>
+      ${order.status !== 'cancelado' ? stepperHTML : ''}
+      <div class="order-meta">
+        <div><div class="meta-label">Pedido</div><div class="meta-val">#${label}</div></div>
+        <div><div class="meta-label">Local</div><div class="meta-val">${order.table}</div></div>
+        <div><div class="meta-label">Horário</div><div class="meta-val">${order.time||'--'}</div></div>
+      </div>
+      <div class="order-details">
+        <div class="detail-title">🍽️ Itens do pedido</div>
+        ${itemsHTML}
+      </div>
+      ${order.obs ? `<div style="padding:12px 24px;background:#FEF3E2;font-size:13px;">📝 ${order.obs}</div>` : ''}
+      <div class="order-total">
+        <span class="total-label">Total</span>
+        <span class="total-val">${total}</span>
+      </div>
+    </div>`;
+}
+
+// Auto-check URL param
+const params = new URLSearchParams(window.location.search);
+const pedido = params.get('pedido');
+if (pedido) {
+  document.getElementById('searchInput').value = pedido;
+  searchOrder();
+}
+</script>
+</body>
+</html>
